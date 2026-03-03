@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>STEMinist — Add Mentor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=2" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>STEMinist — Mentor Signup</h1>
+      <p class="tag">Share your skills to help mentees — no account needed for this demo.</p>
+    </header>
+
+    <main class="main">
+      <section class="panel">
+        {% if message %}
+          <div class="panel" style="border-left:4px solid #4BB543;margin-bottom:12px">{{ message }}</div>
+        {% endif %}
+        <form method="post" class="form">
+          <div class="row">
+            <label>Name</label>
+            <input type="text" name="name" placeholder="Your full name" required />
+          </div>
+          <div class="row">
+            <label>Career role</label>
+            <input type="text" name="career" placeholder="e.g. Data Scientist" required />
+          </div>
+          <div class="row">
+            <label>Location</label>
+            <input type="text" name="location" placeholder="e.g. New York or Remote" />
+          </div>
+          <div class="row">
+            <label>Skills (comma-separated)</label>
+            <input type="text" name="skills" placeholder="e.g. python, machine learning, pandas" required />
+          </div>
+          <div class="row">
+            <label>Effectiveness (0.0 - 1.5)</label>
+            <input type="text" name="effectiveness" placeholder="1.0" />
+          </div>
+          <div class="actions">
+            <button class="btn" type="submit">Add Mentor</button>
+            <a href="/" style="margin-left:12px;color:#6c5ce7;align-self:center">Find mentors</a>
+          </div>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

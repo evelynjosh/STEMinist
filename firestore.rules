@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userRole(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.role;
+    }
+
+    function isMentorMenteePair(mentorId, menteeId) {
+      return mentorId != menteeId
+        && userRole(mentorId) == 'mentor'
+        && userRole(menteeId) == 'mentee';
+    }
+
+    function isChatParticipant(chatId) {
+      return request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+    }
+
+    match /users/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn();
+      allow update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    match /chats/{chatId} {
+      allow create: if signedIn()
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.mentorId in request.resource.data.participants
+        && request.resource.data.menteeId in request.resource.data.participants
+        && chatId == request.resource.data.mentorId + '_' + request.resource.data.menteeId
+        && isMentorMenteePair(request.resource.data.mentorId, request.resource.data.menteeId);
+
+      allow read, update: if signedIn() && isChatParticipant(chatId);
+      allow delete: if false;
+    }
+
+    match /chats/{chatId}/messages/{messageId} {
+      allow read: if signedIn() && isChatParticipant(chatId);
+
+      allow create: if signedIn()
+        && isChatParticipant(chatId)
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.senderRole == userRole(request.auth.uid)
+        && request.resource.data.senderRole in ['mentor', 'mentee']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000;
+
+      allow update, delete: if false;
+    }
+  }
+}

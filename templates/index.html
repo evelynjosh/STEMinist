@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+    <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>STEMinist — Mentor Match (Updated)</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=2" />
+  </head>
+  <body>
+    <header class="top">
+      <div style="display:flex;align-items:center;gap:12px;justify-content:space-between">
+        <div>
+          <h1>STEMinist — Updated UI v2</h1>
+          <p class="tag">AI-driven, explainable mentorship matching for girls & women in STEM</p>
+        </div>
+        <div style="color:var(--muted);font-size:13px">v2 — refreshed styles (force-reload with Ctrl+F5)</div>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="panel">
+        <form method="post" class="form">
+          <div class="row-inline">
+            <div class="col">
+              <label>Skills (comma-separated)</label>
+              <input type="text" name="skills" value="{{ inputs.skills }}" placeholder="e.g. python, machine learning, pandas" required />
+            </div>
+            <div class="col">
+              <label>Career goal</label>
+              <input list="careers" type="text" name="career_goal" value="{{ inputs.career_goal }}" placeholder="e.g. Data Scientist" />
+              <datalist id="careers">
+                {% for c in career_examples %}
+                <option value="{{ c.title() }}"></option>
+                {% endfor %}
+              </datalist>
+            </div>
+            <div class="col">
+              <label>Location</label>
+              <input type="text" name="location" value="{{ inputs.location }}" placeholder="e.g. New York, Boston, Remote" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn">Find Compatible Mentors</button>
+            <button type="button" class="btn secondary" onclick="location.href='/mentor'">Add Mentor (separate page)</button>
+            <p class="note">Matches include explainable component scores and fairness adjustments.</p>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h3>Add a mentor (optional)</h3>
+        <form method="post" action="/mentor" class="form-inline">
+          <div class="row">
+            <label>Name</label>
+            <input type="text" name="name" placeholder="Mentor name" />
+          </div>
+          <div class="row">
+            <label>Career role</label>
+            <input type="text" name="career" placeholder="e.g. Data Scientist" />
+          </div>
+          <div class="row">
+            <label>Location</label>
+            <input type="text" name="location" placeholder="e.g. New York or Remote" />
+          </div>
+          <div class="row">
+            <label>Skills (comma-separated)</label>
+            <input type="text" name="skills" placeholder="e.g. python, ml, pandas" />
+          </div>
+          <div class="row">
+            <label>Effectiveness (0.0 - 1.5)</label>
+            <input type="text" name="effectiveness" placeholder="1.0" />
+          </div>
+          <div class="actions">
+            <button class="btn" type="submit">Add Mentor</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h3>Current mentors (in-memory)</h3>
+        {% if mentors %}
+          <div class="grid">
+            {% for m in mentors %}
+              <div class="card">
+                <div class="card-head">
+                  <div class="avatar">{{ m.name.split(' ')[0][0] }}{{ m.name.split(' ')[-1][0] }}</div>
+                  <div>
+                    <h4 style="margin:0">{{ m.name }}</h4>
+                    <div class="muted">{{ m.career }} • {{ m.location }}</div>
+                  </div>
+                  <div class="score">{{ m.effectiveness }}</div>
+                </div>
+                <div style="margin-top:8px;color:var(--muted);font-size:13px">{{ m.skills }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted">No mentors added yet. Use the form above or visit <a href="/mentor">/mentor</a>.</p>
+        {% endif %}
+      </section>
+
+      {% if results is not none %}
+      <section class="panel results">
+        <h2>Recommended Mentors</h2>
+        {% if results %}
+          <div class="grid">
+            {% for r in results %}
+            <article class="card">
+              <div class="card-head">
+                <div class="avatar">{{ r.name.split(' ')[0][0] }}{{ r.name.split(' ')[-1][0] }}</div>
+                <div>
+                  <h3 style="margin:0">{{ r.name }}</h3>
+                  <div class="muted">{{ r.career }} • {{ r.location }}</div>
+                </div>
+                <div class="score">{{ r.final_score }}</div>
+              </div>
+              <div class="card-body">
+                <p class="explain">{{ r.explanation }}</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                  <div style="background:rgba(124,92,255,0.12);padding:6px 8px;border-radius:8px;font-size:13px">Skill: {{ r.components.skill_similarity }}</div>
+                  <div style="background:rgba(77,208,225,0.08);padding:6px 8px;border-radius:8px;font-size:13px">Gap cover: {{ r.components.skill_gap_coverage }}</div>
+                  <div style="background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;font-size:13px">Career: {{ r.components.career_alignment }}</div>
+                </div>
+                <div class="components" style="margin-top:10px">
+                  <div>Geo bonus: {{ r.components.geo_bonus }}</div>
+                  <div>Fairness mult: {{ r.components.fairness_multiplier }}</div>
+                  <div>Effectiveness: {{ r.components.effectiveness }}</div>
+                </div>
+              </div>
+            </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p>No matches found. Try different skills or broadening your location.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel results">
+        <h2>Compatible Mentors</h2>
+        {% if compatible and compatible|length > 0 %}
+          <div class="grid">
+            {% for r in compatible %}
+              <article class="card">
+                <div class="card-head">
+                  <div class="avatar">{{ r.name.split(' ')[0][0] }}{{ r.name.split(' ')[-1][0] }}</div>
+                  <div>
+                    <h4 style="margin:0">{{ r.name }}</h4>
+                    <div class="muted">{{ r.career }} • {{ r.location }}</div>
+                  </div>
+                  <div class="score">{{ r.final_score }}</div>
+                </div>
+                <div class="card-body">
+                  <p class="explain">{{ r.explanation }}</p>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted">No compatible mentors found above the threshold. Try broadening your skills or location.</p>
+        {% endif %}
+      </section>
+      {% endif %}
+
+    </main>
+  </body>
+</html>
